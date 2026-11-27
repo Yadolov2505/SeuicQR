@@ -1,0 +1,56 @@
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  color: #5b5b5d;
+}
+
+div {
+	display: flex;
+	justify-content: space-between;
+}
+
+.column {
+	flex-direction: column;
+}
+
+.content {
+  clear: both;
+  padding: 50px;
+  max-width: 800px;
+}
+
+.config {
+  flex: 1;
+  margin-right: 20px;
+  flex-direction: column;
+}
+
+.result {
+  #flex: 1;
+  flex-direction: column;
+}
+
+.config_line {
+  flex: 1;
+  align-items: center;
+  margin: 3px;
+}
+
+.sleepinput {
+  width: 60px;
+}
+
+.hidden {
+	display: none;
+}
+
+input:invalid {
+	background-color: #faa;
+}
+
+input:invalid + span::before {
+	content: "Пробелы не рекомендуются";
+	color: red;
+	font-size: small;
+}

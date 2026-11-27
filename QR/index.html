@@ -1,0 +1,341 @@
+
+<html lang="ru" ng-app="myApp">
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Terminal configurer</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="angular.min.js"></script>
+    <script src="qrcode.min.js"></script>
+  </head>
+<body ng-controller="myCtrl">
+    <div class="content">
+    <div class="config">
+      <div class="config_line">Wi-Fi<input type="checkbox" ng-model="W"></div>
+      <div class="config_line">Bluetooth<input type="checkbox" ng-model="B"></div>
+      <div class="config_line">NFC<input type="checkbox" ng-model="N"></div>
+      <div class="config_line">Geolocation<input type="checkbox" ng-model="G"></div>
+      <div class="config_line">SSID<div class="column"><input id="i1" type="text" ng-model="SSID" pattern="\S+"><span></span></div></div>
+      <div class="config_line">Удалить выбранную сеть<input type="checkbox" ng-model="SSIDD"></div>
+      <div class="config_line">Password<input id="i2" type="password" ng-model="Password"></div>
+      <div class="config_line">Security
+        <select ng-model="Security">
+          <option ng-repeat="line in securitylist">{{line}}</option>
+        </select>
+      </div>
+      <div class="config_line" ng-style="{'display': Security=='EAP PEAP' ? 'flex' : 'none'}">EAP Username<div class="column"><input type="text" ng-model="EAP_Username" pattern="\S+"><span></span></div></div>
+      <div class="config_line" ng-style="{'display': Security=='EAP PEAP' ? 'flex' : 'none'}">EAP Password<input type="password" ng-model="EAP_Password"></div>
+      <div class="config_line">Удалить все Wi-Fi сети<input type="checkbox" ng-model="WIFID"></div>
+      <div class="config_line">Размер системных шрифтов <div><input type="number" class="sleepinput" ng-model="FONTS"><input type="range" max="4" ng-model="FONTS"></div></div>
+      <div class="config_line">Масштабирование интерфейса <div><input type="number" class="sleepinput" ng-model="INTERFACE"><input type="range" MAX="3" ng-model="INTERFACE"></div></div>
+      <div class="config_line">Язык системы
+        <select ng-model="LANGUAGE">
+          <option ng-repeat="line in langlist">{{line}}</option>
+        </select>
+      </div>
+      <div class="config_line">Яркость <div><input type="number" class="sleepinput" ng-model="BRIGHTNESS"><input type="range" ng-model="BRIGHTNESS"></div></div>
+      <div class="config_line">Часовой пояс
+        <select ng-model="TIMEZONE">
+          <option ng-repeat="line in tzlist">{{line}}</option>
+        </select>
+      </div>
+      <div class="config_line">Сервис для синхронизации времени<div class="column"><input type="text" ng-model="NTP" pattern="\S+"><span></span></div></div>
+      <div class="config_line">Громкость звука <div><input type="number" class="sleepinput" ng-model="VOLUME"><input type="range" ng-model="VOLUME"></div></div>
+      <div class="config_line">Шторка уведомлений<input type="checkbox" ng-model="NOTIF"></div>
+      <div class="config_line">Таймер засыпания <div><input type="number" class="sleepinput" ng-model="SLEEP"><input type="range" max="1800" ng-model="SLEEP"></div></div>
+    </div>
+    <div class="result">
+      <div id="qrcode" style="width:200px; height:200px; margin:50px;"></div>
+      <center><a ng-href="{{downloadlink}}" download="image.png" target="_blank">Скачать</a></center>
+      <button onclick="window.print();">Печать</button>
+      <button id="savebtn" ng-click="save()">Сохранить</button>
+      <button id="loadbtn" ng-click="load()">Загрузить</button>
+      <button ng-click="clear()">Очистить</button>
+    </div>
+  </div>
+  <div class="hidden">{{configstring();}}</div>
+</body>
+<script>
+var qrimg = document.getElementById("qrcode");
+var qrcode = new QRCode(qrimg, {
+  width : 200,
+  height : 200
+});
+
+var app = angular.module('myApp', []).config( [
+    '$compileProvider',
+    function( $compileProvider )
+    {   
+        $compileProvider.aHrefSanitizationWhitelist(/^\s*(https?|ftp|mailto|chrome-extension|data):/);
+    }
+]);
+app.controller('myCtrl', function($scope, $http, $document, $timeout, $window) {
+  $scope.securitylist=["", "None", "WEP", "WPA", "EAP PEAP"];
+  $scope.langlist=["be_BY", "de_DE", "en_GB", "en_US", "es_ES", "fr_FR", "it_IT", "ja_JP", "kk_KZ", "ru_RU", "uk_UA", "zh_CN"];
+  $scope.tzlist=["-11", "-10", "-9", "-8", "-7", "-6", "-5", "-4", "-3", "-2", "-1", "0", "+1", "+2", "+3", "+4", "+5", "+6", "+7", "+8", "+9", "+10", "+11"];
+  $scope.FONTS = $scope.INTERFACE = $scope.BRIGHTNESS = $scope.VOLUME = $scope.SLEEP = 0;
+  $scope.EAP_Username = '';
+  $scope.EAP_Password = '';
+  $scope.configstring = async function() {
+    var result = "<CONFIG>";
+    if($scope.W != undefined) result+="\nW:"+Number(!$scope.W);
+    if($scope.B != undefined) result+="\nB:"+Number(!$scope.B);
+    if($scope.N != undefined) result+="\nN:"+Number(!$scope.N);
+    if($scope.G != undefined) result+="\nG:"+Number(!$scope.G);
+    if($scope.SSID != undefined){
+      result+="\nWIFI:"+$scope.SSID;
+      if($scope.SSIDD == true) result+=" D";
+      else{
+        if($scope.Password != undefined) result+=" "+$scope.Password;
+        if($scope.Security != undefined) result+=" "+$scope.Security;
+        if($scope.Security == 'EAP PEAP') {
+          if($scope.EAP_Username != undefined) result+=" "+$scope.EAP_Username;
+          if($scope.EAP_Password != undefined) result+=" "+$scope.EAP_Password;
+        }
+      }
+    }
+    if($scope.WIFID) result+="\nWIFID";
+    if($scope.FONTS > 0) result+="\nFONTS:"+$scope.FONTS;
+    if($scope.INTERFACE > 0) result+="\nINTERFACE:"+$scope.INTERFACE;
+    if($scope.LANGUAGE != undefined) result+="\nLANGUAGE:"+$scope.LANGUAGE;
+    if($scope.BRIGHTNESS > 0) result+="\nBRIGHTNESS:"+$scope.BRIGHTNESS;
+    if($scope.TIMEZONE != undefined) result+="\nTIME_ZONE:"+$scope.TIMEZONE;
+    if($scope.NTP != undefined) result+="\nNTP:"+$scope.NTP;
+    if($scope.VOLUME > 0) result+="\nVOLUME:"+$scope.VOLUME;
+    if($scope.NOTIF != undefined) result+="\nNOTIF:"+Number(!$scope.NOTIF);
+    if($scope.SLEEP > 0) result+="\nSLEEP:"+$scope.SLEEP;
+    result += "\n</CONFIG>";
+    
+    await qrcode.makeCode(result);
+    $scope.downloadlink=qrcode._oDrawing._elImage.currentSrc;
+    
+    return result.trim();
+  };
+  $scope.save = async function() {
+    window.localStorage.setItem("W", $scope.W);
+    window.localStorage.setItem("B", $scope.B);
+    window.localStorage.setItem("N", $scope.N);
+    window.localStorage.setItem("G", $scope.G);
+    window.localStorage.setItem("SSID", $scope.SSID);
+    window.localStorage.setItem("SSIDD", $scope.SSIDD);
+    window.localStorage.setItem("Password", $scope.Password);
+    window.localStorage.setItem("Security", $scope.Security);
+    window.localStorage.setItem("EAP_Username", $scope.EAP_Username);
+    window.localStorage.setItem("EAP_Password", $scope.EAP_Password);
+    window.localStorage.setItem("WIFID", $scope.WIFID);
+    window.localStorage.setItem("FONTS", $scope.FONTS);
+    window.localStorage.setItem("INTERFACE", $scope.INTERFACE);
+    window.localStorage.setItem("LANGUAGE", $scope.LANGUAGE);
+    window.localStorage.setItem("BRIGHTNESS", $scope.BRIGHTNESS);
+    window.localStorage.setItem("TIMEZONE", $scope.TIMEZONE);
+    window.localStorage.setItem("NTP", $scope.NTP);
+    window.localStorage.setItem("VOLUME", $scope.VOLUME);
+    window.localStorage.setItem("NOTIF", $scope.NOTIF);
+    window.localStorage.setItem("SLEEP", $scope.SLEEP);
+    var cs = await $scope.configstring();
+    $scope.saveCfgFile("hyco.cfg", cs);
+  }
+  $scope.load = async function() {
+    $scope.clearscope();
+    var W = window.localStorage.getItem("W");
+    if(W && W != 'undefined') $scope.W = (W === 'true');
+    var B = window.localStorage.getItem("B");
+    if(B && B != 'undefined') $scope.B = (B === 'true');
+    var N = window.localStorage.getItem("N");
+    if(N && N != 'undefined') $scope.N = (N === 'true');
+    var G = window.localStorage.getItem("G");
+    if(G && G != 'undefined') $scope.G = (G === 'true');
+    var SSID = window.localStorage.getItem("SSID");
+    if(SSID != 'undefined') $scope.SSID = SSID;
+    var SSIDD = window.localStorage.getItem("SSIDD");
+    if(SSIDD != 'undefined') $scope.SSIDD = SSIDD;
+    var Password = window.localStorage.getItem("Password");
+    if(Password != 'undefined') $scope.Password = Password;
+    var EAP_Username = window.localStorage.getItem("EAP_Username");
+    if(EAP_Username != 'undefined') $scope.EAP_Username = EAP_Username;
+    var EAP_Password = window.localStorage.getItem("EAP_Password");
+    if(EAP_Password != 'undefined') $scope.EAP_Password = EAP_Password;
+    var Security = window.localStorage.getItem("Security");
+    if(Security != 'undefined') $scope.Security = Security;
+    var WIFID = window.localStorage.getItem("WIFID");
+    if(WIFID && WIFID != 'undefined') $scope.WIFID = (WIFID === 'true');
+    var FONTS = window.localStorage.getItem("FONTS");
+    if(FONTS != 'undefined') $scope.FONTS = Number(FONTS);
+    var INTERFACE = window.localStorage.getItem("INTERFACE");
+    if(INTERFACE != 'undefined') $scope.INTERFACE = Number(INTERFACE);
+    var LANGUAGE = window.localStorage.getItem("LANGUAGE");
+    if(LANGUAGE != 'undefined') $scope.LANGUAGE = LANGUAGE;
+    var BRIGHTNESS = window.localStorage.getItem("BRIGHTNESS");
+    if(BRIGHTNESS != 'undefined') $scope.BRIGHTNESS = Number(BRIGHTNESS);
+    var TIMEZONE = window.localStorage.getItem("TIMEZONE");
+    if(TIMEZONE != 'undefined') $scope.TIMEZONE = TIMEZONE;
+    var NTP = window.localStorage.getItem("NTP");
+    if(NTP != 'undefined') $scope.NTP = NTP;
+    var VOLUME = window.localStorage.getItem("VOLUME");
+    if(VOLUME != 'undefined') $scope.VOLUME = Number(VOLUME);
+    var NOTIF = window.localStorage.getItem("NOTIF");
+    if(NOTIF && NOTIF != 'undefined') $scope.NOTIF = (NOTIF === 'true');
+    var SLEEP = window.localStorage.getItem("SLEEP");
+    if(SLEEP != 'undefined') $scope.SLEEP = Number(SLEEP);
+    
+    await $scope.loadCfgFile("hyco.cfg");
+    var cs = $scope.configstring();
+    $scope.downloadlink=qrcode._oDrawing._elImage.currentSrc;
+  }
+  $scope.clear = function() {
+    window.localStorage.clear();
+    $scope.clearscope();
+  }
+  $scope.clearscope = function() {
+    $scope.W = undefined;
+    $scope.B = undefined;
+    $scope.N = undefined;
+    $scope.G = undefined;
+    $scope.SSID = undefined;
+    $scope.SSIDD = undefined;
+    $scope.Password = undefined;
+    $scope.EAP_Username = undefined;
+    $scope.EAP_Password = undefined;
+    $scope.Security = undefined;
+    $scope.WIFID = undefined;
+    $scope.FONTS = 0;
+    $scope.INTERFACE = 0;
+    $scope.LANGUAGE = undefined;
+    $scope.BRIGHTNESS = 0;
+    $scope.TIMEZONE = undefined;
+    $scope.NTP = undefined;
+    $scope.VOLUME = 0;
+    $scope.NOTIF = undefined;
+    $scope.SLEEP = 0;
+  }
+  
+  $scope.saveCfgFile = function(filename, data) {
+    var element = document.createElement('a');
+    element.setAttribute('href', 'data:text/plain;charset=utf-8,' + data);
+    element.setAttribute('download', filename);
+
+    element.style.display = 'none';
+    document.body.appendChild(element);
+
+    element.click();
+
+    document.body.removeChild(element);
+  }
+  
+  $scope.loadCfgFile = async function(filename) {
+    var fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.cfg';
+    fileInput.style.display = 'none';
+    document.body.appendChild(fileInput);
+
+    fileInput.click();
+
+    fileInput.addEventListener('change', function(event) {
+    if (event.target.files && event.target.files[0]) {
+      var file = event.target.files[0];
+      var reader = new FileReader();
+
+      reader.onload = async function(e) {
+      var data = e.target.result;
+      $scope.parseCfg(data);
+      document.getElementById("i1").focus();
+      document.getElementById("i2").focus();
+      document.getElementById("i2").blur();
+      };
+
+      reader.readAsText(file);
+    }
+
+    document.body.removeChild(fileInput);
+    });
+  }
+  
+  $scope.parseCfg = function(data) {
+    if(!data) return;
+    data.split("\n").forEach((line) => {
+      let regexp = /W:(?<W>\d)/i;
+      let match = line.match(regexp);
+      if(match){
+        $scope.W = match.groups.W == 0;
+      }
+      regexp = /B:(?<B>\d)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.B = match.groups.B == 0;
+      }
+      regexp = /N:(?<N>\d)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.N = match.groups.N == 0;
+      }
+      regexp = /G:(?<G>\d)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.G = match.groups.G == 0;
+      }
+      regexp = /WIFI:(?<SSID>\w+)(?:\s+(?<Password>\w+))?(?:\s+(?<Security>(EAP PEAP|\w+)))?(?:\s+(?<EAP_Username>\w+))?(?:\s+(?<EAP_Password>\w+))?/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.SSID = match.groups.SSID;
+        $scope.SSIDD = match.groups.Password == "D";
+        $scope.Password = match.groups.Password;
+        $scope.Security = match.groups.Security;
+        $scope.EAP_Username = match.groups.EAP_Username;
+        $scope.EAP_Password = match.groups.EAP_Password;
+      }
+      regexp = /WIFID/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.WIFID = true;
+      }
+      regexp = /FONTS:(?<FONTS>\d+)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.FONTS = Number(match.groups.FONTS);
+      }
+      regexp = /INTERFACE:(?<INTERFACE>\d+)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.INTERFACE = Number(match.groups.INTERFACE);
+      }
+      regexp = /LANGUAGE:(?<LANGUAGE>\w+)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.LANGUAGE = match.groups.LANGUAGE;
+      }
+      regexp = /BRIGHTNESS:(?<BRIGHTNESS>\d+)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.BRIGHTNESS = Number(match.groups.BRIGHTNESS);
+      }
+      regexp = /TIME_ZONE:(?<TIMEZONE>\S+)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.TIMEZONE = match.groups.TIMEZONE;
+      }
+      regexp = /NTP:(?<NTP>\S+)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.NTP = match.groups.NTP;
+      }
+      regexp = /VOLUME:(?<VOLUME>\d+)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.VOLUME = Number(match.groups.VOLUME);
+      }
+      regexp = /NOTIF:(?<NOTIF>\d)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.NOTIF = match.groups.NOTIF == 0;
+      }
+      regexp = /SLEEP:(?<SLEEP>\d+)/i;
+      match = line.match(regexp);
+      if(match){
+        $scope.SLEEP = Number(match.groups.SLEEP);
+      }
+    });
+  }
+  
+});
+</script>
